@@ -1,3 +1,4 @@
+// Run it on both servers: `npm test` with the built site, and `npm test -- http://localhost:4321/` with `npm run dev`.
 // Behaviour checks: settling, jumps, keys, skip, fallbacks, links. Each case runs in its own page, in parallel.
 import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://127.0.0.1:4321/';
@@ -64,6 +65,15 @@ const cases = {
     const r = await p.request.get(new URL('/resume.pdf', url).href); check('/resume.pdf downloads', r.ok() && r.headers()['content-type'] === 'application/pdf', (await r.body()).length + ' bytes');
     for (const f of ['robots.txt', 'sitemap.xml', 'og-image.jpg', 'google09f71bb6a0220951.html']) check('/' + f, (await p.request.get(new URL('/' + f, url).href)).ok());
   },
+};
+// Stat labels must stay inside their cards, in the flat version at every width.
+cases.cards = async () => {
+  const p = await open({ reducedMotion: 'reduce' }), bad = [];
+  for (const width of [390, 899, 900, 1024, 1300, 1439, 1440, 1512, 1920]) {
+    await p.setViewportSize({ width, height: 800 });
+    if (await p.$$eval('.tab', (t) => t.some((c) => { const q = c.getBoundingClientRect(), g = document.createRange(); return [...c.children].some((e) => { g.selectNodeContents(e); const r = g.getBoundingClientRect(); return r.left < q.left + 1 || r.right > q.right - 1; }); }))) bad.push(width);
+  }
+  check('stat labels fit their cards', !bad.length, bad.join(' '));
 };
 const queue = Object.entries(cases);
 await Promise.all([1, 2, 3, 4].map(async () => { for (let c; (c = queue.shift()); ) await c[1]().catch((e) => check(c[0], false, e.message.split('\n')[0])); }));

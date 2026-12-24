@@ -105,6 +105,7 @@ function boxOf(el: HTMLElement, page: string, left: number): Box {
   return { x: left + (a.left - b.left) / L.ppu, y: L.h / 2 - (a.bottom - b.top) / L.ppu, w: a.width / L.ppu, h: a.height / L.ppu };
 }
 
+const TOO_SMALL = 'this window is too small for the 3D pages';
 /** Everything must fit its page. If it doesn't (tiny window, huge text), use the static magazine. */
 function fits() {
   return stops.flatMap((s) => s.pages).every((n) => {
@@ -267,8 +268,9 @@ function setup(keep = 0) {
   return true;
 }
 
-function goStatic() {
+function goStatic(why: unknown = 'WebGL is not available') {
   if (!root.classList.contains('is-3d')) return;
+  console.warn('Showing the static magazine:', why); // otherwise a fault here looks like a design choice
   const at = document.body.dataset.at;
   canvas.render = null;
   gsap.ticker.remove(tick);
@@ -294,7 +296,7 @@ export async function start(el: HTMLElement) {
   buildCounters();
   ui = { cover: $('.cover'), lamp: $('#lamp'), desk: $('.desk-copy'), art: $('.cv-photo img'), masthead: $('.masthead'), bio: $('.bio'), tabs: $$('[data-tab]'), goto: $$('[data-goto]') };
   const startAt = location.hash === '#about' ? 1 : 0;
-  if (!setup(startAt)) return goStatic();
+  if (!setup(startAt)) return goStatic(TOO_SMALL);
 
   lenis = new Lenis({ autoRaf: false, lerp: 0.12, anchors: false });
   const moved = () => { lastMove = performance.now(); dirty = true; ScrollTrigger.update(); };
@@ -346,7 +348,7 @@ export async function start(el: HTMLElement) {
       lastW = innerWidth; lastH = innerHeight;
       const at = nearest(scrollY / seg), wasAbout = at > 0;
       const ok = setup(0) && (scrollTo(0, yOf(wasAbout ? 1 : 0)), true);
-      ok ? moved() : goStatic();
+      ok ? moved() : goStatic(TOO_SMALL);
     }, 180);
   });
 
@@ -374,6 +376,8 @@ export async function start(el: HTMLElement) {
   // The canvas loads last and never blocks reading.
   const load = async () => {
     for (const _ of takePictures()) await pause();
+    // `npm run dev` only: React files refuse to load until this has run. Astro adds it just for React islands.
+    if (import.meta.env.DEV) await import('@vitejs/plugin-react/preamble');
     return import('../three/mount').then((m) => m.mount(document.getElementById('canvas')!, () => { root.classList.add('gl'); dirty = true; }, goStatic));
   };
   let begun = false;

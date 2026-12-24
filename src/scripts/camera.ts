@@ -22,7 +22,7 @@ export function measure(stage: HTMLElement): Layout {
   const vw = document.documentElement.clientWidth;
   const vh = stage.clientHeight || innerHeight;
   const seen = innerHeight; // excludes the mobile browser's own bars
-  const single = vw < 900 || vw / seen < 1.05;
+  const single = vw < 1180 || vw / seen < 1.05; // below 1180 a half-spread is too narrow for the stat cards
   let W: number, H: number;
   if (single) {
     W = Math.min(vw - 16, Math.round((seen - BAR - 16) * 0.8));

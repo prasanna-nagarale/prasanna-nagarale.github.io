@@ -73,7 +73,7 @@
     .engineer .tab { font-size: 17px; padding: 12px 6px; }
     .tab .num { font-size: 40px; }
 
-    .desk-copy { left: 18px; right: 18px; top: auto; bottom: calc(100lvh - 100svh + 16px); width: auto; transform: none; text-align: center; }
+    .desk-copy { left: 18px; right: 18px; top: auto; bottom: calc(100lvh - 100svh + 16px); width: auto; margin-inline: auto; transform: none; text-align: center; }
     .dc-quote { font-size: 24px; }
     .dc-sub { display: none; }
     .dc-cta { justify-content: center; margin-top: 14px; gap: 10px; flex-wrap: nowrap; }
