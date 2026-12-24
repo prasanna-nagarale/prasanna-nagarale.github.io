@@ -14,5 +14,5 @@ export const skills = [
 /** Projects that name one of these skills in their own tags or resume text. Worked out, never typed by hand. */
 export const usedIn = (items: string[]) =>
   [{ ...wordrift, resume: '' }, ...clippings]
-    .filter((p) => items.some((i) => p.tags.includes(i) || new RegExp(`(^|[^\\w-])${i.replace(/[^\w ]/g, '\\$&')}([^\\w-]|$)`).test(p.resume ?? '')))
+    .filter((p) => items.some((i) => p.tags.includes(i) || new RegExp(`(^|[^\\w-])${i.replace(/[^\w ]/g, '\\$&')}([^\\w-]|$)`).test(p.resume)))
     .map((p) => p.name);

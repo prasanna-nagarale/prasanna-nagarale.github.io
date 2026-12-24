@@ -1,0 +1,7 @@
+---
+// Page numbers, as in any printed magazine. `left` alone means both halves of an open spread.
+interface Props { left?: number; right?: number }
+const { left, right = left && left + 1 } = Astro.props;
+---
+{left && <p class="folio folio-l" aria-hidden="true">{left} <span>AI Quarterly</span></p>}
+{right && <p class="folio folio-r" aria-hidden="true"><span>Vol. I · N° 001</span> {right}</p>}

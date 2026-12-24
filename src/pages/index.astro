@@ -19,7 +19,11 @@ import Signal from '../components/Signal.astro';
       <Stack />
       <Record />
       <Signal />
+      <div id="gobo" aria-hidden="true"></div>
       <div id="lamp" aria-hidden="true"></div>
+      <button class="turner turner-prev" type="button" data-step="-1" aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5 7 12l8.5 8.5" /></svg></button>
+      <p id="count" aria-hidden="true"></p>
+      <button class="turner turner-next" type="button" data-step="1" aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 17 12l-8.5 8.5" /></svg></button>
     </div>
     <div id="track" aria-hidden="true"></div>
   </main>

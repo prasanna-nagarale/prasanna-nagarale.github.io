@@ -1,4 +1,5 @@
 ---
+import Folio from './Folio.astro';
 import { skills, stack, usedIn } from '../content/skills';
 const half = [skills.slice(0, 3), skills.slice(3)];
 ---
@@ -17,5 +18,6 @@ const half = [skills.slice(0, 3), skills.slice(3)];
         ))}
       </div>
     ))}
+    <Folio left={12} />
   </div>
 </section>

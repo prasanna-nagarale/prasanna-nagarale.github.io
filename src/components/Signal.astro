@@ -1,4 +1,5 @@
 ---
+import Folio from './Folio.astro';
 import { back, signal as s } from '../content/contact';
 import { spreads } from '../content/profile';
 const f = s.form;
@@ -7,14 +8,16 @@ const f = s.form;
   <div class="page wide pg-s" data-page="S">
     <div class="sub s-a" data-page="S1">
       <h2 id="h-signal">{s.title}</h2>
+      <div class="s-dial" aria-hidden="true"></div>
       <h3>{s.headline}</h3>
       <p class="s-text">{s.text}</p>
       <p class="s-open">{s.open}</p>
       <ul class="s-links">{s.links.map((l) => <li><span class="s-lab">{l.label}</span> <a class="ln" href={l.href} {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{l.text}</a></li>)}</ul>
     </div>
     <div class="sub s-b" data-page="S2">
-      <form class="letter" id="letter" action={f.action} method="POST" data-sent={f.sent} data-failed={f.failed}>
+      <form class="letter" data-airmail id="letter" action={f.action} method="POST" data-sent={f.sent} data-failed={f.failed}>
         <p class="l-head"><strong>{f.title}</strong> <span>{f.note}</span></p>
+        <img class="l-stamp" src="/art/stamp.svg" width="220" height="160" alt="" draggable="false" />
         <label for="fn">Your Name</label>
         <input id="fn" name="name" type="text" placeholder="Full name" required autocomplete="name" />
         <label for="fe">Email Address</label>
@@ -24,6 +27,7 @@ const f = s.form;
         <p class="l-row"><button class="send" type="submit">{f.send}</button><span class="l-status" role="status"></span></p>
       </form>
     </div>
+    <Folio left={16} />
   </div>
 </section>
 <footer class="spread backcover" id="back">
@@ -32,7 +36,7 @@ const f = s.form;
     <p class="z-name">{back.name}</p>
     <p class="z-role">{back.role}</p>
     <nav class="z-nav" aria-label="Back cover">{spreads.map((p) => <a class="ln" href={`#${p.id}`}>{p.name}</a>)}</nav>
-    <p class="z-cta"><a class="btn btn-fill" href="/resume.pdf" target="_blank" rel="noopener">Download Resume</a></p>
+    <p class="z-cta"><a class="btn btn-fill" href="/resume.pdf" target="_blank" rel="noopener">Download Resume</a> <a class="btn" href="#home">Back to the cover</a></p>
     <p class="z-foot"><span>{back.legal}</span> <span>{back.motto}</span></p>
   </div>
 </footer>

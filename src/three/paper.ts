@@ -1,4 +1,4 @@
-// Paper material: page curl, print, grain, spine shading, pop-up cut-outs and foil.
+// Paper material: page curl, print, grain, spine shading and foil.
 import * as THREE from 'three';
 
 const curl = /* glsl */ `
@@ -42,8 +42,6 @@ export function paperMaterial(o: PaperOptions): Paper {
     uGrain: { value: o.grain },
     uSpine: { value: o.spine === 'left' ? 1 : o.spine === 'right' ? -1 : 0 },
     uWin: { value: new THREE.Vector2(0, 1) }, // part of the picture this side shows: start, width
-    uHoleMap: { value: null },
-    uHole: { value: new THREE.Vector4(0, 0, 0, 0) },
   };
   const bent = o.curl !== undefined;
   m.onBeforeCompile = (s) => {
@@ -57,7 +55,7 @@ export function paperMaterial(o: PaperOptions): Paper {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec2 vP; varying vec3 vN;
-        uniform vec3 uPaper; uniform float uPrint; uniform sampler2D uPicture; uniform sampler2D uFoil; uniform float uFoilOn; uniform sampler2D uGrain; uniform float uSpine; uniform vec4 uHole; uniform sampler2D uHoleMap; uniform vec2 uSize; uniform vec2 uWin;
+        uniform vec3 uPaper; uniform float uPrint; uniform sampler2D uPicture; uniform sampler2D uFoil; uniform float uFoilOn; uniform sampler2D uGrain; uniform float uSpine; uniform vec2 uSize; uniform vec2 uWin;
         vec3 foilRamp(float x) {
           vec3 a = vec3(.254, .102, .013), b = vec3(.694, .397, .076), c = vec3(1., .871, .539);
           float w = .5 + .5 * sin(x);
@@ -65,9 +63,7 @@ export function paperMaterial(o: PaperOptions): Paper {
         }`)
       .replace('#include <map_fragment>', `
         vec3 base = uPaper;
-        vec2 hp = (vP - uHole.xy) / max(uHole.zw, vec2(1e-5));
-        float inHole = uHole.z > 0. ? step(0., hp.x) * step(hp.x, 1.) * step(0., hp.y) * step(hp.y, 1.) * step(.01, texture2D(uHoleMap, hp).g) : 0.;
-        base = mix(base, texture2D(uPicture, vec2(uWin.x + vP.x * uWin.y, vP.y)).rgb, uPrint * (1. - inHole));
+        base = mix(base, texture2D(uPicture, vec2(uWin.x + vP.x * uWin.y, vP.y)).rgb, uPrint);
         float fibre = texture2D(uGrain, vP * uSize * .42).r - .5;
         base *= 1. + fibre * .11;
         float s = uSpine > 0. ? vP.x : 1. - vP.x;

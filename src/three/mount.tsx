@@ -25,7 +25,7 @@ export async function mount(host: HTMLElement, ready: () => void, fail: () => vo
   host.append(canvas);
 
   const { L } = world;
-  const kit = { grain: tex.grain(), edges: tex.edges() };
+  const kit = { grain: tex.grain(), edges: tex.edges(), fan: tex.fan() };
   await pause();
   const desk = await tex.desk(L.single ? 768 : 1280);
   const root = createRoot(canvas);

@@ -1,25 +1,23 @@
 ---
+import Folio from './Folio.astro';
 import { jobs, record } from '../content/experience';
+const figures = (t: string) => t.replace(/\b\d+(%|\+)/g, '<b>$&</b>');
 ---
 <section id="experience" class="spread record" aria-labelledby="h-record">
   <div class="page wide pg-x" data-page="X">
     {jobs.map((j, h) => (
       <div class="sub" data-page={`X${h + 1}`}>
-        {h === 0 && <h2 id="h-record">{record.title}</h2>}
-        {h === 0 && <p class="lede">{record.lede}</p>}
-          <article class="job">
-            <div class="leaf leaf-a">
-              <p class="job-date"><span>{j.from} </span><span>→ {j.to}</span></p>
-              <h3>{j.role}</h3>
-              <p class="job-co"><strong>{j.company}</strong> · {j.place}</p>
-              <p class="job-kind">Internship{j.recent && ` · ${j.recent}`}</p>
-            </div>
-            <div class="leaf leaf-b">
-              <ul>{j.points.map((p) => <li>{p}</li>)}</ul>
-              <p class="job-tags">{j.tags.join(' · ')}</p>
-            </div>
-          </article>
+        {h === 0 && <div class="x-head"><h2 id="h-record">{record.title}</h2><p class="lede">{record.lede}</p></div>}
+        <article class={`job job-${h + 1}`}>
+          <p class="job-date"><span>{j.from} </span><span>→ {j.to}</span></p>
+          <h3>{j.role}</h3>
+          <p class="job-co"><strong>{j.company}</strong> · {j.place}</p>
+          <p class="job-kind">Internship{j.recent && ` · ${j.recent}`}</p>
+          <ul>{j.points.map((p) => <li set:html={figures(p)} />)}</ul>
+          <p class="job-tags">{j.tags.join(' · ')}</p>
+        </article>
       </div>
     ))}
+    <Folio left={14} />
   </div>
 </section>

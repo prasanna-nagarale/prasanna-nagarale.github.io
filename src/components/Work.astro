@@ -1,6 +1,8 @@
 ---
+import Folio from './Folio.astro';
 import { clippings, wordrift as w, work } from '../content/projects';
 const groups = [clippings.slice(0, 3), clippings.slice(3, 6), clippings.slice(6)];
+const all = work.all;
 ---
 <section id="projects" class="spread work" aria-labelledby="h-work">
   <div class="page wide pg-g" data-page="G">
@@ -17,29 +19,38 @@ const groups = [clippings.slice(0, 3), clippings.slice(3, 6), clippings.slice(6)
         <p class="g-cta"><a class="btn btn-fill" href={w.href} target="_blank" rel="noopener">{w.cta}</a> <a class="g-url" href={w.href} target="_blank" rel="noopener">{w.url}</a></p>
       </div>
     </div>
+    <Folio left={4} />
   </div>
-  <div class="page wide pg-k" data-page="K">
-    {groups.map((g, i) => (
-      <div class="sub" data-page={`K${i + 1}`}>
-        {i === 0 && <h3 class="k-head">{work.sub}</h3>}
-        {g.map((c) => (
-          <article class="clip">
-            <div class="clip-f">
-              <p class="clip-dept">{c.dept}</p>
-              <h4>{c.name}</h4>
-              <p class="clip-text">{c.text}</p>
-              <p class="clip-row"><a class="ln" href={c.href} target="_blank" rel="noopener">{c.link}<span class="sr"> {c.name}</span></a><button class="turn" type="button" aria-expanded="false">Turn over<span class="sr">: {c.name}</span></button></p>
-            </div>
-            <div class="clip-b">
-              <p class="clip-name">{c.name}</p>
-              {c.resume && <p class="clip-text">{c.resume}</p>}
-              <p class="clip-tags">{c.tags.join(' · ')}</p>
-              <p class="clip-row"><a class="ln" href={c.href} target="_blank" rel="noopener">{c.link}<span class="sr"> {c.name}</span></a><button class="turn" type="button">Turn back</button></p>
-            </div>
-          </article>
-        ))}
-        {i === 2 && <p class="k-foot"><span>{work.all.label} </span><a class="ln" href={work.all.href} target="_blank" rel="noopener">{work.all.text}</a><span> {work.all.tail}</span></p>}
-      </div>
-    ))}
-  </div>
+  {/* Each group is one open spread. On phones it becomes two pages: the lead story, then two smaller clippings. */}
+  {groups.map((g, i) => (
+    <div class="page wide pg-k" data-page={`K${i + 1}`}>
+      {[g.slice(0, 1), g.slice(1)].map((half, n) => (
+        <div class="sub" data-page={`K${i + 1}${'ab'[n]}`}>
+          {n === 0 && <p class="k-head" role={i ? undefined : 'heading'} aria-level={i ? undefined : 3} aria-hidden={i ? 'true' : undefined}>{work.sub}</p>}
+          {n === 0 && i === 0 && <p class="k-foot">{all.label} <a class="ln" href={all.href} target="_blank" rel="noopener">{all.text}</a></p>}
+          {half.map((c) => (
+            <article class:list={['clip', n === 0 && 'lead']}>
+              <div class="clip-f">
+                <img class={`clip-art art-${c.art}`} src={`/art/${c.art}.svg`} width="640" height="480" alt="" draggable="false" loading="lazy" decoding="async" />
+                <div class="clip-body">
+                  <p class="clip-dept">{c.dept}</p>
+                  <h4>{c.name}</h4>
+                  <p class="clip-text">{c.text}</p>
+                  <p class="clip-row"><a class="ln" href={c.href} target="_blank" rel="noopener">{c.link}<span class="sr"> {c.name}</span></a><button class="turn" type="button" aria-expanded="false">Turn over<span class="sr">: {c.name}</span></button></p>
+                </div>
+              </div>
+              <div class="clip-b">
+                <p class="clip-name">{c.name}</p>
+                <p class="clip-text">{c.resume}</p>
+                <p class="clip-tags">{c.tags.join(' · ')}</p>
+                <p class="clip-row"><a class="ln" href={c.href} target="_blank" rel="noopener">{c.link}<span class="sr"> {c.name}</span></a><button class="turn" type="button">Turn back</button></p>
+              </div>
+            </article>
+          ))}
+          {n === 1 && i === 2 && <p class="k-foot">{all.label} <a class="ln" href={all.href} target="_blank" rel="noopener">{all.text}</a> {all.tail}</p>}
+        </div>
+      ))}
+      <Folio left={6 + i * 2} />
+    </div>
+  ))}
 </section>

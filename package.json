@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "shots": "node tests/shots.mjs",
     "test": "node tests/behaviour.mjs",
-    "speed": "node tests/speed.mjs"
+    "speed": "node tests/speed.mjs",
+    "screens": "node tests/screens.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.11",

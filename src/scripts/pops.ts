@@ -1,4 +1,4 @@
-// Everything that leaves the page: clippings, the paper network, the accordion and the letter.
+// Everything that leaves the page: clippings, the paper network, the steps of The Record and the letter.
 // Each piece has one world matrix, used for its HTML and for its shadow in the canvas.
 import gsap from 'gsap';
 import { move, mul, turnX, turnY, type Layout, type Mat } from './camera';
@@ -6,14 +6,14 @@ import { S, world, type Box, type Link, type Pop } from './world';
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const inOut = (v: number) => v * v * (3 - 2 * v);
-const out = (v: number) => 1 - (1 - v) ** 3;
+const spring = (v: number) => 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2; // lands with a small overshoot
 
 interface Clip { pop: Pop; stop: number; start: number; span: number; flip: number; hover: number; dx: number; dy: number; bw: number; bh: number }
-interface Chain { leaves: Pop[]; stop: number; down: boolean }
-interface Net { stop: number; items: { pop: Pop; depth: number; group: number }[] }
+interface Step { pop: Pop; stop: number; order: number; rise: number }
+interface Net { stop: number; sent: boolean; items: { pop: Pop; depth: number; group: number }[] }
 
 let L: Layout;
-let clips: Clip[] = [], chains: Chain[] = [], nets: Net[] = [], letter: { pop: Pop; stop: number } | null = null;
+let clips: Clip[] = [], steps: Step[] = [], nets: Net[] = [], letter: { pop: Pop; stop: number } | null = null;
 const spin = { x: 0, y: 0 };
 let touch = () => {};
 
@@ -28,8 +28,8 @@ const mid = (p: Pop): [number, number] => [p.box.x + p.box.w / 2, p.box.y + p.bo
 /** Reads where every piece lies on its page. Call after the layout is set. */
 export function build(layout: Layout, stops: { pages: string[] }[], pageEl: (n: string) => HTMLElement) {
   L = layout;
-  world.pops = []; world.links = []; world.lit = -1;
-  clips = []; chains = []; nets = []; letter = null;
+  world.pops = []; world.links = []; world.lit = -1; world.pulse = -1;
+  clips = []; steps = []; nets = []; letter = null;
   spin.x = spin.y = 0;
   stops.forEach((s, stop) => s.pages.forEach((page) => {
     const root = pageEl(page), left = L.single || root.dataset.page === 'R' ? 0 : -L.w;
@@ -51,13 +51,17 @@ export function build(layout: Layout, stops: { pages: string[] }[], pageEl: (n: 
       const inset = 0.08;
       const dx = Math.max(0, x0 + inset - (cx - bw / 2)) - Math.max(0, cx + bw / 2 - (x1 - inset));
       const dy = Math.max(0, -L.h / 2 + inset - (cy - bh / 2)) - Math.max(0, cy + bh / 2 - (L.h / 2 - inset));
-      const start = L.single ? i * 0.22 : Math.floor(i / 3) * 0.2 + (i % 3) * 0.06, span = 0.46;
+      const start = i * 0.2, span = 0.5;
       el.classList.remove('open');
       clips.push({ pop, stop, start, span, flip: 0, hover: 0, dx, dy, bw: bw / pop.box.w, bh: bh / pop.box.h });
     });
 
-    const leaves = all('.job').map((j) => [...j.querySelectorAll<HTMLElement>('.leaf')].map(add));
-    if (leaves.length) chains.push(...(L.single ? leaves.map((l) => ({ leaves: l, stop, down: true })) : [{ leaves: leaves.flat(), stop, down: false }]));
+    // The Record climbs: the oldest job is the lowest step, the newest the highest.
+    all('.job').forEach((el, i, list) => {
+      const pop = add(el), order = list.length - 1 - i, now = +el.className.slice(-1) - 1;
+      pop.step = { color: STEP_SIDES[now], z: 0, dy: 0 };
+      steps.push({ pop, stop, order, rise: L.single ? 0.2 : 0.2 + 0.2 * order });
+    });
 
     const groups = all('.grp');
     if (groups.length) {
@@ -72,7 +76,7 @@ export function build(layout: Layout, stops: { pages: string[] }[], pageEl: (n: 
         });
       }
       for (const a of hubs) for (const b of hubs) if (!a.right && b.right) world.links.push({ a: a.pop, b: b.pop, ax: 1, bx: -1, group: -1 });
-      nets.push({ stop, items });
+      nets.push({ stop, items, sent: false });
     }
     const form = root.querySelector<HTMLElement>('.letter');
     if (form) letter = { pop: add(form), stop };
@@ -89,7 +93,8 @@ export function printLinks(page: string, ctx: CanvasRenderingContext2D, left: nu
     ctx.beginPath(); ctx.moveTo(...at(k.a, k.ax)); ctx.lineTo(...at(k.b, k.bx)); ctx.stroke();
   }
 }
-export const STRIP = 0.02;
+export const STRIP = 0.026;
+const STEP_SIDES = ['#4A1119', '#B35218', '#C9A97E'];
 
 /** Places every piece that belongs to a live page. */
 export function frame(put: (el: HTMLElement, prop: string, value: string) => void) {
@@ -103,24 +108,16 @@ export function frame(put: (el: HTMLElement, prop: string, value: string) => voi
     show(c.pop, mul(mul(move(x + c.dx * f, y + c.dy * f, z), turnX(0.55 * up - 0.03 * c.hover)), turnY(Math.PI * f)));
   }
 
-  for (const { leaves, stop, down } of chains) if (leaves.map(on)[0]) {
-    // The printed strip gathers itself into tight folds, then stretches open.
-    const v = S.pop[stop], bend = v < 0.36 ? 1.12 * inOut(v / 0.36) : 0.085 + 1.035 * (1 - out((v - 0.36) / 0.64));
-    const len = leaves.map((l) => (down ? l.box.h : l.box.w));
-    const tilt = len.map((l, i) => { const mate = len[i ^ 1], rise = Math.min(l, mate) * Math.sin(bend); return Math.asin(rise / l); });
-    const total = len.reduce((n, l, i) => n + l * Math.cos(tilt[i]), 0);
-    const first = leaves[0].box, last = leaves[leaves.length - 1].box;
-    let at = down ? first.y + first.h : (first.x + last.x + last.w) / 2 - total / 2, z = 0.02 * clamp(v * 6);
-    leaves.forEach((leaf, i) => {
-      const a = tilt[i] * (i % 2 ? -1 : 1), l = len[i], [cx, cy] = mid(leaf);
-      show(leaf, down ? mul(mul(move(cx, at, z), turnX(-a)), move(0, -l / 2, 0)) : mul(mul(move(at, cy, z), turnY(-a)), move(l / 2, 0, 0)));
-      put(leaf.el, '--sh', (i % 2 ? 0.38 * Math.sin(tilt[i]) : 0.1 * Math.sin(tilt[i])).toFixed(3));
-      at += (down ? -1 : 1) * l * Math.cos(a); z += l * Math.sin(a);
-    });
+  for (const { pop, stop, order, rise } of steps) if (on(pop)) {
+    const p = clamp((S.pop[stop] - order * 0.16) / 0.62), [x, y] = mid(pop), z = Math.max(0.004, rise * spring(p) * clamp(p * 5)), dy = 0.45 * rise * Math.sin(Math.PI * p);
+    pop.step!.z = z; pop.step!.dy = dy;
+    show(pop, move(x, y + dy, z));
   }
 
-  for (const n of nets) if (n.items.map((i) => on(i.pop))[0]) {
-    const v = S.pop[n.stop], px = L.single ? L.w / 2 : 0, turn = Math.abs(Math.sin(spin.y)) + Math.abs(Math.sin(spin.x)) * 0.5;
+  for (const n of nets) if (!n.items.map((i) => on(i.pop))[0]) n.sent = false; else {
+    const v = S.pop[n.stop];
+    if (v > 0.97 && !n.sent) { n.sent = true; run(world.lit); }
+    const px = L.single ? L.w / 2 : 0, turn = Math.abs(Math.sin(spin.y)) + Math.abs(Math.sin(spin.x)) * 0.5;
     const k = 1 - 0.42 * turn, raise = L.w * (L.single ? 0.5 : 1) * turn * k;
     const base = mul(mul(mul(move(px, 0, raise), turnX(spin.x)), turnY(spin.y)), [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1]);
     n.items.forEach(({ pop, depth, group }, i) => {
@@ -139,7 +136,7 @@ export function frame(put: (el: HTMLElement, prop: string, value: string) => voi
 export function rest() {
   let any = false;
   for (const c of clips) if (c.pop.el.classList.contains('open')) { turnOver(c, false); any = true; }
-  if (world.lit >= 0) light(-1);
+  if (world.lit >= 0) light(-1); else hush();
   return any;
 }
 
@@ -148,11 +145,24 @@ function turnOver(c: Clip, open: boolean) {
   el.querySelector('.clip-f .turn')!.setAttribute('aria-expanded', String(open));
   (el.querySelector('.clip-f') as HTMLElement).inert = open;
   if (open) el.classList.add('open');
+  document.documentElement.classList.toggle('turned', open);
   gsap.to(c, { flip: open ? 1 : 0, duration: 0.75, ease: 'power2.inOut', overwrite: true, onUpdate: () => touch(), onComplete: () => { if (!open) el.classList.remove('open'); } });
 }
 
+/** Sends one signal through the network, or keeps it running through one lit group. */
+let signal: gsap.core.Tween | undefined;
+function run(group: number) {
+  hush();
+  if (group >= 0) signal = gsap.fromTo(world, { pulse: 0 }, { pulse: 1.25, duration: 1.15, ease: 'none', repeat: -1, repeatDelay: 0.25, onUpdate: () => touch() });
+  else signal = gsap.fromTo(world, { pulse: -0.2 }, { pulse: 3.3, duration: 2.3, ease: 'none', onUpdate: () => touch(), onComplete: () => { world.pulse = -1; touch(); } });
+}
+const hush = () => { signal?.kill(); world.pulse = -1; };
+
 function light(group: number) {
   world.lit = group;
+  document.querySelector('.stack')!.classList.toggle('chosen', group >= 0);
+  document.querySelector('.stack')!.classList.toggle('told', !!document.querySelector(`.grp-${group} .used`)); // its line of projects takes the place of the introduction
+  group >= 0 ? run(group) : hush();
   document.querySelectorAll<HTMLElement>('.grp').forEach((g) => {
     const on = +g.dataset.grp! === group;
     g.classList.toggle('lit', on);
@@ -226,7 +236,9 @@ export function listen(changed: () => void, active: () => boolean) {
 
 /** For the flat version: undo what the 3D version did to the elements. */
 export function reset() {
-  for (const p of world.pops) { p.el.style.transform = ''; p.el.style.removeProperty('--sh'); p.el.classList.remove('open'); }
+  hush();
+  for (const p of world.pops) { p.el.style.transform = ''; p.el.classList.remove('open'); }
   document.querySelectorAll<HTMLElement>('.clip-f').forEach((f) => (f.inert = false));
   document.querySelectorAll('.lit').forEach((g) => g.classList.remove('lit'));
+  document.querySelector('.stack')!.classList.remove('chosen', 'told'); document.documentElement.classList.remove('turned');
 }

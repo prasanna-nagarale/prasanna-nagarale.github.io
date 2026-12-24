@@ -7,6 +7,8 @@ export interface PaintOptions {
   paper: string;
   /** Bio inked in and counters finished, as the page looks when it is turned away. */
   done?: boolean;
+  /** Elements to leave out. */
+  skip?: string;
   /** Extra drawing between the paper and the text. Units are page pixels. */
   under?: (ctx: CanvasRenderingContext2D) => void;
 }
@@ -21,9 +23,22 @@ export function sketch(W: number, H: number, scale: number, fn: (ctx: CanvasRend
   return { art, foil: null };
 }
 
-const HIDDEN = '.sr, .clip-b, .used, .z-sent, .l-status';
+/** The striped edge of an airmail letter. Matches the border-image in spreads.css. */
+function airmail(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, b: number) {
+  c.save();
+  c.beginPath(); c.rect(x, y, w, h); c.rect(x + b, y + b, w - 2 * b, h - 2 * b); c.clip('evenodd');
+  const reach = w + h, k = Math.SQRT2;
+  for (let t = 0, i = 0; t * k < reach; t += 14, i++) {
+    c.fillStyle = ['#6B1A24', '#FAF3E7', '#B35218', '#FAF3E7'][i % 4];
+    const a = reach - t * k, z = a - 14 * k; // x + y along the stripe's two edges
+    c.beginPath(); c.moveTo(x + a, y); c.lineTo(x, y + a); c.lineTo(x, y + z); c.lineTo(x + z, y); c.fill();
+  }
+  c.restore();
+}
 
-export function paint(el: HTMLElement, W: number, H: number, scale: number, { paper, done, under }: PaintOptions): Picture {
+const HIDDEN = '.sr, .clip-b, .used, .z-sent, .l-status, .s-dial';
+
+export function paint(el: HTMLElement, W: number, H: number, scale: number, { paper, done, skip, under }: PaintOptions): Picture {
   const art = document.createElement('canvas');
   art.width = Math.round(W * scale); art.height = Math.round(H * scale);
   const ctx = art.getContext('2d')!;
@@ -66,7 +81,7 @@ export function paint(el: HTMLElement, W: number, H: number, scale: number, { pa
 
   const walk = (e: HTMLElement, root = false) => {
     const cs = getComputedStyle(e);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || e.matches(HIDDEN)) return;
+    if (cs.display === 'none' || cs.visibility === 'hidden' || e.matches(HIDDEN) || (skip && e.matches(skip))) return;
     const r = e.getBoundingClientRect(), x = r.left - o.left, y = r.top - o.top;
     ctx.save(); fx?.save();
     if (!root) {
@@ -79,6 +94,7 @@ export function paint(el: HTMLElement, W: number, H: number, scale: number, { pa
         g.addColorStop(0, 'rgba(42,9,14,0)'); g.addColorStop(0.82, 'rgba(42,9,14,.92)'); g.addColorStop(1, 'rgba(42,9,14,.92)');
         ctx.fillStyle = g; ctx.fillRect(x, y, r.width, r.height);
       }
+      if (e.hasAttribute('data-airmail')) airmail(ctx, x, y, r.width, r.height, parseFloat(cs.borderTopWidth));
       const bw = parseFloat(cs.borderTopWidth), all = bw && parseFloat(cs.borderLeftWidth);
       if (bw && !all) { ctx.fillStyle = cs.borderTopColor; ctx.fillRect(x, y, r.width, bw); }
       if (all) { ctx.strokeStyle = cs.borderTopColor; ctx.lineWidth = bw; box(ctx, bw / 2); ctx.stroke(); }
@@ -91,7 +107,10 @@ export function paint(el: HTMLElement, W: number, H: number, scale: number, { pa
         ctx.imageSmoothingQuality = 'high';
         const cast = e.hasAttribute('data-shadow') && cs.filter.match(/rgba?\([^)]+\)|-?[\d.]+px/g);
         if (cast) { const k = art.width / W; ctx.shadowColor = cast[0]; ctx.shadowOffsetX = parseFloat(cast[1]) * k; ctx.shadowOffsetY = parseFloat(cast[2]) * k; ctx.shadowBlur = parseFloat(cast[3]) * 2 * k; }
-        ctx.drawImage(e, x, y, r.width, r.height);
+        if (cs.objectFit === 'cover') {
+          const k = Math.max(r.width / e.naturalWidth, r.height / e.naturalHeight), w = r.width / k, h = r.height / k;
+          ctx.drawImage(e, (e.naturalWidth - w) / 2, (e.naturalHeight - h) / 2, w, h, x, y, r.width, r.height);
+        } else ctx.drawImage(e, x, y, r.width, r.height);
         if (fx) { fx.globalCompositeOperation = 'destination-out'; fx.drawImage(e, x, y, r.width, r.height); }
       }
     } else if (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) {

@@ -4,8 +4,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { applyLayout, coverPose, cssMatrix, measure, move, readPose, turnY, viewProjection, type Layout } from './camera';
-import { closedGate, drift, innerFlaps } from './artwork';
+import { applyLayout, coverPose, cssMatrix, measure, move, pagerFits, readPose, turnY, viewProjection, type Layout } from './camera';
+import { closedGate, innerFlaps, pageArt } from './artwork';
 import { paint, sketch } from './painter';
 import * as pops from './pops';
 import { S, canvas, pause, world, type Box, type Face } from './world';
@@ -19,13 +19,15 @@ const $$ = <T extends HTMLElement>(s: string) => [...document.querySelectorAll<T
 /* ---------- the magazine ---------- */
 interface Stop { id: string; pages: string[] }
 /** Pages that cover both halves of the open magazine. */
-const WIDE = new Set(['G', 'K', 'N', 'X', 'S']);
+const WIDE = new Set(['G', 'K1', 'K2', 'K3', 'N', 'X', 'S']);
+const wide = (page: string) => !L.single && WIDE.has(page);
 const OPEN_MAGAZINE: Stop[] = [
-  { id: 'home', pages: ['cover'] }, { id: 'about', pages: ['A', 'R'] }, { id: 'projects', pages: ['G'] }, { id: 'projects', pages: ['K'] },
+  { id: 'home', pages: ['cover'] }, { id: 'about', pages: ['A', 'R'] }, { id: 'projects', pages: ['G'] }, 
+  { id: 'projects', pages: ['K1'] }, { id: 'projects', pages: ['K2'] }, { id: 'projects', pages: ['K3'] },
   { id: 'skills', pages: ['N'] }, { id: 'experience', pages: ['X'] }, { id: 'contact', pages: ['S'] }, { id: 'back', pages: ['Z'] },
 ];
 const ONE_PAGE: Stop[] = [
-  ['home', 'cover'], ['about', 'A'], ['about', 'B'], ['about', 'C'], ['projects', 'G1'], ['projects', 'K1'], ['projects', 'K2'], ['projects', 'K3'],
+  ['home', 'cover'], ['about', 'A'], ['about', 'B'], ['about', 'C'], ['projects', 'G1'], ['projects', 'K1a'], ['projects', 'K1b'], ['projects', 'K2a'], ['projects', 'K2b'], ['projects', 'K3a'], ['projects', 'K3b'],
   ['skills', 'N1'], ['skills', 'N2'], ['experience', 'X1'], ['experience', 'X2'], ['experience', 'X3'], ['contact', 'S1'], ['contact', 'S2'], ['back', 'Z'],
 ].map(([id, page]) => ({ id, pages: [page] }));
 
@@ -35,7 +37,7 @@ const isGate = (i: number) => /^G/.test(stops[i]?.pages[0] ?? '');
 const openAt = (i: number) => (isGate(i) ? 0.24 : OPEN); // the gatefold has to shut first
 const landAt = (i: number) => openAt(i) + TURN;
 const midAt = (i: number) => openAt(i) + TURN / 2;
-const TURN_SCREENS = { wide: 1, single: 0.8 }; // scroll length of one transition, in screen heights
+const TURN_SCREENS = { wide: 0.9, single: 0.72 }; // scroll length of one transition, in screen heights
 const PRINT = 0.004; // height of the printed surface: half a sheet's thickness
 
 let L: Layout;
@@ -64,13 +66,14 @@ function put(el: HTMLElement, prop: string, value: string) {
   seen[prop] = value;
   el.style.setProperty(prop, value);
 }
-let ui: { cover: HTMLElement; lamp: HTMLElement; desk: HTMLElement; art: HTMLElement; masthead: HTMLElement; bio: HTMLElement; tabs: HTMLElement[]; goto: HTMLElement[] };
+let ui: { cover: HTMLElement; lamp: HTMLElement; gobo: HTMLElement; prev: HTMLElement; next: HTMLElement; count: HTMLElement; line: HTMLElement; desk: HTMLElement; art: HTMLElement; masthead: HTMLElement; bio: HTMLElement; tabs: HTMLElement[]; goto: HTMLElement[] };
 
 /* ---------- mechanical counters ---------- */
 interface Reel { strip: HTMLElement; unit: number; from: number; to: number }
 let reels: { total: number; reels: Reel[] }[] = [];
 
 function buildCounters() {
+  root.classList.add('set'); // the digits are measured here, so their page has to be laid out
   reels = $$('[data-num]').map((el) => {
     const value = el.dataset.num!;
     el.innerHTML = `<span class="sr">${value}</span>`;
@@ -114,28 +117,35 @@ function setCounters(p: number) {
 /* ---------- picture copies ---------- */
 const OXBLOOD = '#6B1A24', PAPER = '#F2E8D8';
 const paperOf = (page: string) => (/^(cover|G|Z)/.test(page) ? OXBLOOD : PAPER);
-const widthOf = (page: string) => (WIDE.has(page) ? L.W * 2 : L.W);
-const leftOf = (page: string) => (L.single || !(WIDE.has(page) || page === 'A' || page === 'Z') ? 0 : -L.w);
+const widthOf = (page: string) => (wide(page) ? L.W * 2 : L.W);
+const leftOf = (page: string) => (L.single || !(wide(page) || page === 'A' || page === 'Z') ? 0 : -L.w);
 const counts = (page: string) => page === 'R' || page === 'B' || page === 'C';
 
 /** Every picture the magazine needs, nearest pages first. */
 function keysFrom(stop: number) {
   const near = stops.map((s, i) => ({ s, d: Math.abs(i - stop) })).sort((a, b) => a.d - b.d).flatMap((x) => x.s.pages);
-  return near.flatMap((p) => (p === world.gate.page ? [p, p + '#', p + '~', 'G='] : counts(p) ? [p, p + '+'] : [p]));
+  return near.flatMap((p) => (p === world.gate.page ? [p, p + '#', p + '~', 'G='] : p === 'A' ? ['A', 'A^', 'A~'] : p === 'Z' ? ['Z', 'Z~'] : counts(p) ? [p, p + '+'] : [p]));
 }
 function takePicture(key: string) {
-  const near = Math.min(Math.max(devicePixelRatio, 1.25), 1.75), scale = key === 'cover' || /^[ARBC]/.test(key) ? near : Math.min(near, 1.5);
-  const page = key.replace(/[+#~=]$/, ''), W = widthOf(page), left = leftOf(page), art = (c: CanvasRenderingContext2D) => drift(c, L, left);
+  const near = Math.min(Math.max(devicePixelRatio, 1.25), 1.75);
+  let scale = Math.min(2.1, (key === 'cover' || /^[ARBC]/.test(key) ? near : Math.min(near, 1.5)) * L.k);
+  if (L.single) scale = Math.min(scale, Math.sqrt(1.6e6 / (L.W * L.H))); // large tablets: keep the pictures' memory in bounds
+  const page = key.replace(/[+#~=^]$/, ''), W = widthOf(page), left = leftOf(page), art = pageArt(page, L, left);
   world.pictures[key] =
     key === 'G=' ? sketch(L.single ? L.W : L.W * 2, L.H, 1, (c) => innerFlaps(c, L))
     : key.endsWith('#') ? sketch(W, L.H, 1.25, (c) => closedGate(c, W, L.H))
-    : key.endsWith('~') ? sketch(W, L.H, 1, art)
+    : key.endsWith('~') ? sketch(W, L.H, page === 'A' ? 1.25 : 1, (c) => { c.fillStyle = paperOf(page); c.fillRect(0, 0, W, L.H); art!(c); })
     : paint(pageEl(page), W, L.H, scale, {
-      paper: paperOf(page), done: key.endsWith('+') || !counts(page),
-      under: /^G/.test(page) ? art : /^N/.test(page) ? (c) => pops.printLinks(page, c, left) : undefined,
+      paper: paperOf(page), done: key.endsWith('+') || !counts(page), skip: key.endsWith('^') ? '[data-photo]' : undefined,
+      under: art ?? (/^N/.test(page) ? (c) => pops.printLinks(page, c, left) : undefined),
     });
   canvas.attach?.(key);
 }
+/** Waits for the images on one page. They load after the cover, page by page. */
+const loaded = (key: string) => {
+  const page = key.replace(/[+#~=^]$/, '');
+  return Promise.all((pages[page] || key !== 'G=' ? [...pageEl(page).querySelectorAll('img')] : []).map((i) => { i.loading = 'eager'; return i.decode().catch(() => {}); }));
+};
 let batch = 0;
 /** Takes the remaining pictures while the reader is idle, or at once when a page is about to be needed. */
 async function takeRest() {
@@ -143,6 +153,8 @@ async function takeRest() {
   for (const key of keysFrom(Math.round(tl.time()))) {
     if (world.pictures[key]) continue;
     await new Promise<void>((done) => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 250 }) : setTimeout(done, 60)));
+    if (mine !== batch || !active()) return;
+    await loaded(key);
     if (mine !== batch || !active()) return;
     if (!world.pictures[key]) takePicture(key);
     dirty = true;
@@ -155,7 +167,8 @@ world.pick = (page) => {
     const arriving = S.turn[i - 1], leaving = S.turn[i];
     return world.live.has(page) ? page + '~' : leaving > 0 || arriving < 1 ? page + '#' : page;
   }
-  if (world.live.has(page)) return null;
+  if (world.live.has(page)) return page === 'A' || page === 'Z' ? page + '~' : null;
+  if (page === 'A' && S.photo > 0.002) return 'A^';
   return counts(page) && t > i - 0.02 ? page + '+' : page;
 };
 
@@ -175,8 +188,10 @@ function misfit(): string | null {
     p.classList.add('flat');
     const edge = p.getBoundingClientRect();
     const bad = [...p.querySelectorAll<HTMLElement>('p, li, h2, h3, h4, a, button, label, textarea')].find((c) => {
-      if (c.closest('.clip-b, .sr, .used')) return false;
-      const r = c.getBoundingClientRect(), box = c.closest('.clip-f, .leaf, .letter')?.getBoundingClientRect() ?? edge;
+      if (c.closest('.clip-b, .sr, .used, .folio')) return false;
+      const r = c.getBoundingClientRect(), row = c.matches('.clip-f .clip-text') && c.nextElementSibling!.getBoundingClientRect();
+      if (row && r.bottom > row.top + 2) return true;
+      const box = c.closest('.clip-f, .job, .letter')?.getBoundingClientRect() ?? edge;
       return r.width && (r.bottom > Math.min(edge.bottom, box.bottom) + 1 || r.top < edge.top - 1 || r.right > Math.min(edge.right, box.right) + 1 || r.left < edge.left - 1);
     }) ?? overlap(p);
     p.classList.remove('flat');
@@ -185,7 +200,7 @@ function misfit(): string | null {
   return null;
 }
 function overlap(p: HTMLElement) {
-  const blocks = [...p.querySelectorAll<HTMLElement>('h2, .ea-side blockquote, .edu, .avail, .bio, .certs, .stats, .lede, .hub, .tags, .g-hl')].map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width);
+  const blocks = [...p.querySelectorAll<HTMLElement>('h2, .ea-side blockquote, .edu, .avail, .bio, .certs, .stats, .lede, .hub, .tags, .g-hl, .job, .k-top, .clip')].map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width);
   return blocks.find(({ r: a }, i) => blocks.some(({ r: b }, j) => i < j && !(a.bottom <= b.top + 1 || b.bottom <= a.top + 1 || a.right <= b.left + 1 || b.right <= a.left + 1)))?.b;
 }
 
@@ -234,16 +249,19 @@ function buildTimeline() {
 }
 
 /* ---------- each frame ---------- */
-const still = { x: 0, y: 0 };
-let shownAt = 0;
+let shownAt = 0, counted = -1;
 function sync() {
   const t = tl.time();
-  const face = 1 - Math.min(1, Math.max(0, t / 0.5)); // cursor tilt fades out as the cover opens
+  // Cursor tilt: strong on the cover, gone while a page turns, gentle on an open page so its pop-ups show their depth.
+  const face = Math.max(1 - Math.min(1, t / 0.5), t > 0.6 ? 0.34 * Math.max(0, 1 - S.pose.pitch / 9) : 0);
   const tilt = { x: S.tilt.x * face, y: S.tilt.y * face };
-  world.tilt = t > 0.97 ? still : tilt;
+  world.tilt = tilt;
   const vp = viewProjection(L, S.pose, world.tilt);
   const live = world.live;
   live.clear();
+  // A new page: put the last one's pop-ups to rest, before this page starts its own.
+  const at = nearest(t), where = stops[at].id;
+  if (at !== shownAt) { shownAt = at; pops.rest(); }
 
   const show = (name: string, on: boolean, x0: number, z: number, model = move(0, 0, 0)) => {
     const el = pageEl(name);
@@ -279,7 +297,9 @@ function sync() {
     put(ui.art, '--py', (S.tilt.y * 0.11 * S.depth).toFixed(3));
     put(ui.masthead, '--glint', `${(42 + S.tilt.x * 5 + S.glint * 40).toFixed(1)}%`);
   }
-  put(ui.lamp, 'opacity', (1 - 0.62 * Math.min(1, Math.max(0, (t - 0.55) / 0.4))).toFixed(3));
+  put(ui.lamp, 'opacity', (1 - 0.86 * Math.min(1, Math.max(0, (t - 0.55) / 0.4))).toFixed(3));
+  put(ui.gobo, '--on', S.desk.toFixed(3));
+  put(ui.gobo, 'visibility', S.desk < 0.01 ? 'hidden' : 'visible'); // its slow sway would keep every later page repainting
   put(ui.desk, 'opacity', S.desk.toFixed(3));
   put(ui.desk, 'visibility', S.desk < 0.01 ? 'hidden' : 'visible');
 
@@ -291,8 +311,9 @@ function sync() {
   ui.tabs.forEach((el, i) => put(el, '--up', S.tabs[i].toFixed(3)));
   setCounters(S.count);
 
-  const at = nearest(t), where = stops[at].id;
-  if (at !== shownAt) { shownAt = at; pops.rest(); }
+  put(ui.prev, 'visibility', at ? 'visible' : 'hidden'); put(ui.next, 'visibility', at < last() && (at || !L.single) ? 'visible' : 'hidden');
+  if (at !== counted) { counted = at; ui.count.textContent = at ? `${at + 1} / ${stops.length}` : ''; }
+  put(ui.line, 'transform', `scaleX(${(t / last()).toFixed(4)})`);
   if (document.body.dataset.at !== where) ui.goto.forEach((a) => (a.dataset.goto === where ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
   document.body.dataset.at = where;
   if (root.dataset.hold === 'picture') live.clear(); // tests compare the picture copy with the live page
@@ -322,20 +343,28 @@ function settle(now: number) {
 }
 
 /* ---------- set-up ---------- */
-const half = (page: string, side: 'L' | 'R'): Face => ({ page, half: WIDE.has(page) ? side : null });
+const half = (page: string, side: 'L' | 'R'): Face => ({ page, half: wide(page) ? side : null });
 function setup(keep = 0): string | null {
-  L = measure(stage);
-  applyLayout(L);
-  document.documentElement.classList.add('set');
-  stops = L.single ? ONE_PAGE : OPEN_MAGAZINE;
+  root.classList.add('set');
 
-  split?.revert();
-  split = new SplitText('[data-ink]', { type: 'lines', linesClass: 'ink-line', aria: 'none' });
+  split?.revert(); split = null;
   $$('.page, .sub').forEach((p) => { p.style.transform = 'none'; p.classList.remove('off'); });
   pops.reset();
   written = new WeakMap();
-  const bad = misfit();
+  // Text that is too long for this screen steps down a little: first to the smallest reading size, then the whole page with it.
+  let bad: string | null = '';
+  for (const ease of [1, 0.95, 0.9]) {
+    L = measure(stage, ease);
+    applyLayout(L);
+    stops = L.single ? ONE_PAGE : OPEN_MAGAZINE;
+    for (const fit of [1, 0.95, 0.9, 0.84, 0.76]) {
+      root.style.setProperty('--fit', String(fit));
+      if (!(bad = misfit())) break;
+    }
+    if (!bad) break;
+  }
   if (bad) return bad;
+  split = new SplitText('[data-ink]', { type: 'lines', linesClass: 'ink-line', aria: 'none' });
 
   seg = Math.round(innerHeight * (L.single ? TURN_SCREENS.single : TURN_SCREENS.wide));
   const total = last() * seg;
@@ -350,6 +379,7 @@ function setup(keep = 0): string | null {
   world.base = L.single ? 'Z' : null;
   world.gate = { page: gate, stop: stopOf(gate) };
   world.photo = { page: 'A', box: boxOf($('[data-photo]'), 'A', leftOf('A')), img: $<HTMLImageElement>('[data-photo]') as HTMLImageElement };
+  world.dial = L.single ? null : { page: 'S', stop: stopOf('S'), box: boxOf($('.s-dial'), 'S', leftOf('S')) };
   world.tabs = { page: statsPage, boxes: $$('[data-tab]').map((e) => boxOf(e, statsPage, 0)) };
   pops.build(L, stops, pageEl);
   world.pictures = {};
@@ -361,7 +391,7 @@ function setup(keep = 0): string | null {
   scrollTo(0, yOf(keep));
   ScrollTrigger.update();
   tl.time(keep);
-  shownAt = keep;
+  shownAt = keep; counted = -1; laid = L.single;
   dirty = true;
   return null;
 }
@@ -372,13 +402,14 @@ function canvasReady() { root.classList.add('gl-in'); fading = window.setTimeout
 function canvasShown() { clearTimeout(fading); root.classList.add('gl'); root.classList.remove('gl-in'); }
 
 /* Flat version. `small` can be undone when the window grows again; anything else is final. */
-let asleep = false;
+let asleep = false, laid = false, left = { stop: 0, at: '' as string | undefined, single: false };
 function goStatic(why: unknown = 'WebGL is not available', small = false) {
   if (!active()) return;
   console.warn('Showing the static magazine:', why); // otherwise a fault here looks like a design choice
   const at = document.body.dataset.at;
   asleep = small;
-  root.classList.remove('is-3d', 'gl', 'gl-in', 'single', 'short', 'tall', 'tight', 'roomy');
+  left = { stop: shownAt, at, single: laid };
+  root.classList.remove('is-3d', 'gl', 'gl-in', 'single', 'short', 'tall', 'tight', 'tiny', 'pager', 'margins');
   if (!small) { canvas.render = null; gsap.ticker.remove(tick); lenis?.destroy(); } else lenis?.stop();
   split?.revert(); split = null; trigger?.kill(); pops.reset();
   $$('.page, .sub').forEach((p) => { p.classList.remove('off'); p.style.transform = ''; });
@@ -394,7 +425,9 @@ function wake() {
   root.classList.add('is-3d');
   if (canvas.render) root.classList.add('gl');
   buildCounters();
-  const keep = Math.max(0, (L = measure(stage), L.single ? ONE_PAGE : OPEN_MAGAZINE).findIndex((s) => s.id === at));
+  L = measure(stage);
+  // Same section, same layout: back to the very page that was open.
+  const keep = left.at === at && left.single === L.single ? left.stop : Math.max(0, (L.single ? ONE_PAGE : OPEN_MAGAZINE).findIndex((s) => s.id === at));
   const bad = setup(keep);
   if (bad) return goStatic(`this window is too small for the 3D pages (${bad})`, true);
   asleep = false;
@@ -403,15 +436,13 @@ function wake() {
 
 export async function start(el: HTMLElement) {
   stage = el;
-  const photo = $<HTMLImageElement>('[data-photo]') as HTMLImageElement;
-  photo.loading = 'eager';
   await Promise.all([
     document.fonts.load('900 60px Playfair'), document.fonts.load('800 20px Playfair'), document.fonts.load('italic 600 30px Playfair'), document.fonts.load('400 18px "Source Serif"'), document.fonts.load('600 18px "Source Serif"'),
-    ...$$<HTMLImageElement>('#stage img').map((i) => (i as HTMLImageElement).decode().catch(() => {})),
+    ...$$<HTMLImageElement>('.cover img').map((i) => (i as HTMLImageElement).decode().catch(() => {})),
   ]);
   history.scrollRestoration = 'manual';
   buildCounters();
-  ui = { cover: $('.cover'), lamp: $('#lamp'), desk: $('.desk-copy'), art: $('.cv-photo img'), masthead: $('.masthead'), bio: $('.bio'), tabs: $$('[data-tab]'), goto: $$('[data-goto]') };
+  ui = { cover: $('.cover'), lamp: $('#lamp'), gobo: $('#gobo'), prev: $('.turner-prev'), next: $('.turner-next'), count: $('#count'), line: $('.bar-line'), desk: $('.desk-copy'), art: $('.cv-photo img'), masthead: $('.masthead'), bio: $('.bio'), tabs: $$('[data-tab]'), goto: $$('[data-goto]') };
   lenis = new Lenis({ autoRaf: false, lerp: 0.12, anchors: false });
 
   // A window that is too small shows the flat version, and comes back to 3D when it grows (docked DevTools, split screen).
@@ -419,7 +450,7 @@ export async function start(el: HTMLElement) {
   addEventListener('resize', () => {
     if (!active() && !asleep) return;
     if (document.activeElement?.matches('input, textarea') && matchMedia('(pointer: coarse)').matches) return; // phone keyboard
-    if (active() && innerWidth === lastW && Math.abs(innerHeight - lastH) < 130 && L.single) return; // phone address bar
+    if (active() && innerWidth === lastW && Math.abs(innerHeight - lastH) < 130 && L.single) { root.classList.toggle('pager', pagerFits(L)); return; } // phone address bar
     clearTimeout(resizing);
     resizing = window.setTimeout(() => {
       lastW = innerWidth; lastH = innerHeight;
@@ -436,6 +467,20 @@ export async function start(el: HTMLElement) {
   addEventListener('touchstart', () => { touching = true; busyUntil = 0; }, { passive: true });
   addEventListener('touchend', () => { touching = false; lastMove = performance.now(); }, { passive: true });
   addEventListener('touchcancel', () => { touching = false; lastMove = performance.now(); }, { passive: true });
+  // A flick to the side turns the page, as in a real magazine. (A slow drag still turns the network.)
+  let flick: { x: number; y: number; at: number; stop: number } | null = null;
+  addEventListener('touchstart', (e) => {
+    const f = e.touches[0];
+    flick = active() && e.touches.length === 1 && !(e.target as Element).closest?.('input, textarea, .bar') ? { x: f.clientX, y: f.clientY, at: e.timeStamp, stop: Math.round(scrollY / seg) } : null;
+  }, { passive: true });
+  addEventListener('touchend', (e) => {
+    const from = flick, f = e.changedTouches[0];
+    flick = null;
+    if (!from || e.timeStamp - from.at > 420) return;
+    const dx = f.clientX - from.x, dy = f.clientY - from.y;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+    goTo(Math.max(0, Math.min(last(), from.stop + (dx < 0 ? 1 : -1))), 1);
+  }, { passive: true });
   addEventListener('wheel', () => { busyUntil = 0; }, { passive: true });
   pops.listen(() => (dirty = true), active);
 
@@ -448,6 +493,7 @@ export async function start(el: HTMLElement) {
     const i = stops.findIndex((s) => '#' + s.id === a.getAttribute('href'));
     if (i >= 0) { goTo(i); history.replaceState(null, '', a.getAttribute('href')); }
   });
+  for (const b of [ui.prev, ui.next]) b.addEventListener('click', () => { if (active()) goTo(Math.max(0, Math.min(last(), Math.round(scrollY / seg) + Number(b.dataset.step))), 1.1); });
   addEventListener('keydown', (e) => {
     if (!active() || e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest('input, textarea, select, details[open]')) return;
     const onControl = (e.target as Element).closest('a, button, summary');
@@ -459,6 +505,8 @@ export async function start(el: HTMLElement) {
     const stop = Math.max(0, Math.min(last(), to));
     goTo(stop, Math.abs(stop - now) > 1 ? undefined : 1);
   });
+  // Focus and find-in-page must never push the scene itself.
+  stage.addEventListener('scroll', () => stage.scrollTo(0, 0));
   // Tabbing or a screen reader moving to a page brings that page up.
   document.addEventListener('focusin', (e) => {
     if (!active()) return;
@@ -492,7 +540,7 @@ export async function start(el: HTMLElement) {
       want.y = on ? Math.sin(k * Math.PI) * -2 : 0;
     }
     const dx = want.x - S.tilt.x, dy = want.y - S.tilt.y;
-    if (Math.abs(dx) + Math.abs(dy) > 0.01 && scrollY < seg) { S.tilt.x += dx * 0.07; S.tilt.y += dy * 0.07; dirty = true; }
+    if (Math.abs(dx) + Math.abs(dy) > 0.01 && (!auto || scrollY < seg)) { S.tilt.x += dx * 0.07; S.tilt.y += dy * 0.07; dirty = true; }
     settle(performance.now());
     if (dirty) { dirty = false; sync(); }
   };
@@ -502,7 +550,8 @@ export async function start(el: HTMLElement) {
   // The canvas loads last and never blocks reading.
   const load = async () => {
     if (!active()) return; // starts when the window grows
-    for (const key of keysFrom(Math.round(tl.time())).slice(0, L.single ? 3 : 5)) { if (!world.pictures[key]) takePicture(key); await pause(); }
+    for (const key of keysFrom(Math.round(tl.time())).slice(0, L.single ? 3 : 5)) { await loaded(key); if (!active()) return; if (!world.pictures[key]) takePicture(key); await pause(); }
+    await loaded('A'); // the standing portrait
     // `npm run dev` only: React files refuse to load until this has run. Astro adds it just for React islands.
     if (import.meta.env.DEV) await import('@vitejs/plugin-react/preamble');
     const m = await import('../three/mount');

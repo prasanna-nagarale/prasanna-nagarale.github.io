@@ -18,7 +18,7 @@ await Promise.all(sizes.split(',').map(async (size) => {
   await page.evaluate(() => (document.documentElement.dataset.hold = '1'));
   await page.waitForTimeout(700);
   for (const t of times.split(',').map(Number)) {
-    await page.evaluate((t) => { const n = document.documentElement.classList.contains('single') ? 15 : 7; const max = document.documentElement.scrollHeight - innerHeight; scrollTo(0, Math.round((max * t) / n)); }, t);
+    await page.evaluate((t) => { const n = document.documentElement.classList.contains('single') ? 18 : 9; const max = document.documentElement.scrollHeight - innerHeight; scrollTo(0, Math.round((max * t) / n)); }, t);
     await page.waitForTimeout(260);
     await page.screenshot({ path: `${out}/${width}-${t.toFixed(2)}.png` });
   }

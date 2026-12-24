@@ -39,7 +39,7 @@ export async function desk(N: number) {
     if (i % 200 === 199) await pause();
   }
   const g = c.createRadialGradient(N * 0.53, N * 0.48, N * 0.03, N * 0.53, N * 0.48, N * 0.36);
-  g.addColorStop(0, 'rgba(255,178,110,.17)'); g.addColorStop(0.45, 'rgba(200,112,62,.07)'); g.addColorStop(1, 'rgba(60,30,14,0)');
+  g.addColorStop(0, 'rgba(255,190,120,.27)'); g.addColorStop(0.45, 'rgba(214,128,72,.13)'); g.addColorStop(1, 'rgba(60,30,14,0)');
   c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(0, 0, N, N);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -50,6 +50,12 @@ export async function desk(N: number) {
 export const edges = () => draw(8, 128, (c) => {
   const r = random(5);
   for (let y = 0; y < 128; y++) { const v = 190 + r() * 45; c.fillStyle = `rgb(${v},${v * 0.92},${v * 0.8})`; c.fillRect(0, y, 8, 1); }
+});
+
+/** The same edges seen from above, as thin lines beside the open page. */
+export const fan = () => draw(64, 8, (c) => {
+  const r = random(9);
+  for (let x = 0; x < 64; x++) { const v = (x % 9 < 2 ? 120 : 196 + r() * 26) * (1 - x / 220); c.fillStyle = `rgb(${v},${v * 0.92},${v * 0.8})`; c.fillRect(x, 0, 1, 8); }
 });
 
 /** Back of a single sheet on phones: a printed endpaper, never a blank side. */

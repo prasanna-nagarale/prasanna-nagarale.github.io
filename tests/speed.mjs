@@ -10,9 +10,9 @@ const run = async (label, args, opts, cpu) => {
   if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
   await p.waitForTimeout(3500);
   const r = await p.evaluate(() => new Promise((done) => {
-    const root = document.documentElement, stops = root.classList.contains('single') ? 15 : 7;
+    const root = document.documentElement, stops = root.classList.contains('single') ? 18 : 9;
     root.dataset.hold = '1';
-    const max = root.scrollHeight - innerHeight, turn = stops > 7 ? 700 : 1100, rest = 250, t0 = performance.now(), dt = []; let last = t0;
+    const max = root.scrollHeight - innerHeight, turn = stops > 9 ? 700 : 1100, rest = 250, t0 = performance.now(), dt = []; let last = t0;
     requestAnimationFrame(function f(n) {
       const e = n - t0, i = Math.floor(e / (turn + rest)), k = Math.min(1, (e - i * (turn + rest)) / turn), at = Math.min(stops, i + (1 - Math.cos(k * Math.PI)) / 2);
       dt.push([n - last, at]); last = n; scrollTo(0, (max * at) / stops); i < stops ? requestAnimationFrame(f) : done(dt.slice(3));
