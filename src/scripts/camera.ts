@@ -41,6 +41,8 @@ export function applyLayout(L: Layout) {
   r.classList.toggle('single', L.single);
   r.classList.toggle('tall', L.vw < 720 && L.H / L.W > 1.5); // phone-shaped cover
   r.classList.toggle('short', !L.single && L.H < 680); // small laptops: same spread, tighter setting
+  r.classList.toggle('tight', L.single && L.H < 640); // short phones
+  r.classList.toggle('roomy', L.single && L.H >= 700);
   r.style.setProperty('--pw', L.W + 'px');
   r.style.setProperty('--ph', L.H + 'px');
 }

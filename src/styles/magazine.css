@@ -42,7 +42,6 @@
 .btn:hover { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
 
 /* The Engineer ------------------------------------------------------------ */
-.engineer { --body: clamp(17px, min(var(--pw) * .0295, var(--ph) * .0234), 24px); }
 .engineer h2 { font-size: calc(var(--u) * 16.6); letter-spacing: -.015em; }
 .engineer h3 { font-size: calc(var(--body) * 1.24); font-weight: 800; color: var(--oxblood); margin-bottom: 6px; }
 .engineer p, .engineer li { font-size: var(--body); }

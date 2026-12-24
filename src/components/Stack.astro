@@ -1,0 +1,21 @@
+---
+import { skills, stack, usedIn } from '../content/skills';
+const half = [skills.slice(0, 3), skills.slice(3)];
+---
+<section id="skills" class="spread stack" aria-labelledby="h-stack">
+  <div class="page wide pg-n" data-page="N">
+    {half.map((groups, h) => (
+      <div class="sub" data-page={`N${h + 1}`}>
+        {h === 0 && <h2 id="h-stack">{stack.title}</h2>}
+        {h === 0 && <p class="lede">{stack.lede}</p>}
+        {groups.map((g, i) => (
+          <div class={`grp grp-${h * 3 + i}`} data-grp={h * 3 + i}>
+            <h3 class="hub"><button type="button" aria-pressed="false"><span class="hub-n">{g.name}</span> <span class="hub-r">{g.role}</span></button></h3>
+            <ul class="tags">{g.items.map((s) => <li>{s}</li>)}</ul>
+            {usedIn(g.items).length > 0 && <p class="used">Used in {usedIn(g.items).join(', ')}</p>}
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>

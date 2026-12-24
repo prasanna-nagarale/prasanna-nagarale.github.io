@@ -57,11 +57,11 @@ export const links = {
   huggingface: 'https://huggingface.co/prasanna030',
 };
 
-// `ready` turns an index entry into a link once its spread is built.
+// The magazine's index, in reading order.
 export const spreads = [
-  { id: 'about', name: 'The Engineer', ready: true },
-  { id: 'projects', name: 'The Work', ready: false },
-  { id: 'skills', name: 'The Stack', ready: false },
-  { id: 'experience', name: 'The Record', ready: false },
-  { id: 'contact', name: 'The Signal', ready: false },
+  { id: 'about', name: 'The Engineer' },
+  { id: 'projects', name: 'The Work' },
+  { id: 'skills', name: 'The Stack' },
+  { id: 'experience', name: 'The Record' },
+  { id: 'contact', name: 'The Signal' },
 ];

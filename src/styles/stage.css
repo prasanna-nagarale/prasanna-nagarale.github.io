@@ -3,7 +3,8 @@
   body { overflow-x: hidden; }
   #stage { position: fixed; inset: 0; height: 100lvh; overflow: hidden; background: radial-gradient(75% 60% at 55% 48%, #3D271A, #24170F 70%, #1D120C); }
   #canvas canvas { display: block; width: 100%; height: 100%; }
-  #canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+  #canvas { position: absolute; inset: 0; opacity: 0; }
+  &.gl-in #canvas { opacity: 1; transition: opacity .4s; }
   &.gl #canvas { opacity: 1; }
   #lamp { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: radial-gradient(72% 80% at 56% 44%, rgba(255, 205, 140, .07), rgba(20, 10, 5, 0) 45%, rgba(14, 8, 5, .66)); }
 
@@ -11,6 +12,7 @@
   .page { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform-style: preserve-3d; will-change: transform; overflow: visible; z-index: 3; }
   .page.cover { z-index: 5; }
   .page.off { opacity: 0; pointer-events: none; z-index: 0; }
+  &:not(.set) .page:not(.cover) { display: none; } /* only the cover is laid out until stage.ts measures the rest */
   &:not(.gl) .page.cover { box-shadow: 0 calc(var(--u) * 1.4) calc(var(--u) * 4) rgba(0, 0, 0, .5); }
   &.gl .page, &.gl .engineer .tab { background: none; box-shadow: none; }
   .layer { transform: translateZ(calc(var(--depth, 1) * var(--z, 0) * var(--u))); }
