@@ -1,0 +1,21 @@
+---
+import { spreads } from '../content/profile';
+---
+<header class="bar">
+  <a class="bar-home" href="#home">AI Quarterly</a>
+  <nav class="bar-index" aria-label="Sections">
+    {spreads.map((s) => s.ready
+      ? <a href={`#${s.id}`} data-goto={s.id}>{s.name}</a>
+      : <span class="soon">{s.name}</span>)}
+  </nav>
+  <details class="bar-menu">
+    <summary>Index</summary>
+    <nav aria-label="Sections">
+      {spreads.map((s) => s.ready
+        ? <a href={`#${s.id}`} data-goto={s.id}>{s.name}</a>
+        : <span class="soon">{s.name}</span>)}
+    </nav>
+  </details>
+  <button class="bar-skip" type="button" id="skip"><span class="when-3d">Skip animation</span><span class="when-static">Play animation</span></button>
+  <a class="bar-resume" href="/resume.pdf" target="_blank" rel="noopener">Resume</a>
+</header>

@@ -1,0 +1,114 @@
+/* The printed pages. Sizes come from the page itself (--pw, --ph), so the static
+   layout and the 3D pages share one design. --u is 1% of the page width. */
+.page { --u: calc(var(--pw) / 100); position: relative; width: var(--pw); height: var(--ph); background: var(--paper); }
+
+/* Cover ------------------------------------------------------------------- */
+.cover { background: var(--oxblood); color: var(--paper); overflow: hidden; --photo: clamp(var(--u) * 100, var(--ph) * .92, var(--u) * 116); }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.cv-top { position: absolute; inset: calc(var(--u) * 3.6) calc(var(--u) * 5) auto; display: flex; justify-content: space-between; font-size: max(14px, calc(var(--u) * 2.4)); line-height: 1.2; }
+.masthead {
+  position: absolute; left: 0; right: 0; top: calc(var(--u) * 7); text-align: center; white-space: nowrap;
+  font: 900 calc(var(--u) * 14.9)/1 var(--display); text-transform: uppercase; letter-spacing: -.01em;
+}
+.foil {
+  --glint: 40%;
+  color: var(--foil);
+  background: linear-gradient(105deg, #A9742B, var(--foil) 16%, var(--foil-light) 28%, var(--foil) 40%, #A9742B 56%, var(--foil) 72%, var(--foil-light) 84%, var(--foil)) var(--glint) 0 / 240% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.cv-photo { overflow: hidden; }
+.cv-photo img { position: absolute; max-width: none; top: calc(var(--u) * 14.5); left: 0; width: var(--photo); height: auto; filter: drop-shadow(calc(var(--u) * .9) calc(var(--u) * .7) calc(var(--u) * 1.1) rgba(20, 4, 8, .6)); }
+.cv-shade { position: absolute; inset: 60% 0 0; background: linear-gradient(to bottom, rgba(42, 9, 14, 0), rgba(42, 9, 14, .92) 82%); }
+.cv-lines { position: absolute; left: calc(var(--u) * 5); top: calc(var(--u) * 27.5); }
+.cv-lines span { display: block; }
+.cv-lead { font: 800 calc(var(--u) * 4)/1.08 var(--display); margin-bottom: calc(var(--u) * 3); }
+.cv-line { font-size: max(16px, calc(var(--u) * 2.5)); line-height: 1.2; margin-bottom: calc(var(--u) * 1.9); }
+.cv-seal {
+  position: absolute; right: calc(var(--u) * 4.5); bottom: calc(var(--u) * 24); width: calc(var(--u) * 19.5); height: calc(var(--u) * 19.5);
+  display: flex; flex-direction: column; justify-content: center; text-align: center; border: 2px solid var(--paper); border-radius: 50%;
+  font-size: max(14px, calc(var(--u) * 2.35)); font-weight: 600; line-height: 1.18;
+}
+.cv-foot { position: absolute; left: calc(var(--u) * 5); right: calc(var(--u) * 5); bottom: calc(var(--u) * 4); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
+.cv-foot h1 { flex: 0 0 100%; font-size: calc(var(--u) * 11.15); line-height: 1; letter-spacing: -.012em; white-space: nowrap; }
+.cv-role { font-size: max(18px, calc(var(--u) * 3.3)); font-weight: 600; line-height: 1.2; margin-top: calc(var(--u) * .8); }
+.cv-motto { font-size: max(15px, calc(var(--u) * 2.5)); line-height: 1.2; }
+
+.desk-copy { color: var(--paper); }
+.dc-quote { font: italic 600 clamp(26px, 2.95vw, 50px)/1.16 var(--display); }
+.dc-sub { margin-top: 20px; font-size: 18px; max-width: 24em; color: var(--fold); }
+.dc-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.btn { display: inline-block; padding: 14px 22px; font-size: 18px; line-height: 1.15; font-weight: 600; text-decoration: none; border: 2px solid var(--paper); color: var(--paper); }
+.btn-fill { background: var(--paper); color: var(--ink); }
+.btn:hover { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
+
+/* The Engineer ------------------------------------------------------------ */
+.engineer { --body: clamp(17px, min(var(--pw) * .0295, var(--ph) * .0234), 24px); }
+.engineer h2 { font-size: calc(var(--u) * 16.6); letter-spacing: -.015em; }
+.engineer h3 { font-size: calc(var(--body) * 1.24); font-weight: 800; color: var(--oxblood); margin-bottom: 6px; }
+.engineer p, .engineer li { font-size: var(--body); }
+.pg-a { padding: calc(var(--u) * 6.4); padding-bottom: 0; }
+.ea-photo { position: absolute; right: calc(var(--u) * 3); bottom: calc(var(--u) * 7); }
+.ea-photo img { height: calc(var(--ph) - var(--u) * 30); width: auto; max-width: none; max-height: calc(var(--u) * 77); }
+.ea-side { position: absolute; left: calc(var(--u) * 6.4); top: calc(var(--u) * 25); width: calc(var(--u) * 29.5); }
+.engineer blockquote p { font: italic 600 calc(var(--u) * 4.3)/1.18 var(--display); color: var(--orange-text); }
+.edu { margin-top: calc(var(--u) * 6); }
+.edu p { line-height: 1.32; }
+.pg-r { padding: calc(var(--u) * 6.4); padding-bottom: calc(var(--u) * 6); display: flex; flex-direction: column; }
+.bio p + p { margin-top: .62em; }
+.bio p { line-height: 1.46; }
+.avail { margin-top: 1.1em; line-height: 1.3; font-weight: 600; color: var(--orange-text); }
+.pg-c { margin-top: auto; }
+.certs li { line-height: 1.38; }
+.stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) minmax(0, 1.12fr) minmax(0, .96fr) minmax(0, 1.3fr) minmax(0, 1.18fr); gap: calc(var(--u) * 1.6); margin-top: calc(var(--u) * 3.6); }
+.engineer .tab { background: var(--sheet); padding: 11px 4px 10px; text-align: center; line-height: 1.12; font-size: max(15px, calc(var(--body) * .82)); box-shadow: 0 1px 3px rgba(27, 12, 8, .28); }
+.tab .num { display: block; font: 900 calc(var(--u) * 5.4)/1.1 var(--display); color: var(--oxblood); margin-bottom: 3px; white-space: nowrap; }
+.tab .lab { display: block; }
+
+/* Static magazine: used without JavaScript or WebGL, with reduced motion, or after "Skip animation" */
+html:not(.is-3d) {
+  scroll-padding-top: calc(var(--bar) + 16px);
+  body { padding-top: var(--bar); }
+  .cover-scene { --pw: min(88vw, 540px); --ph: calc(var(--pw) * 1.24); display: flex; align-items: center; justify-content: center; gap: clamp(32px, 6vw, 96px); padding: 48px 24px 72px; flex-wrap: wrap; background: radial-gradient(90% 90% at 62% 40%, #4A3021, var(--desk) 75%); }
+  .cover { flex: none; box-shadow: 0 24px 50px rgba(0, 0, 0, .55); }
+  .desk-copy { flex: 0 1 520px; }
+  .engineer { --pw: min(50vw, 720px); display: grid; grid-template-columns: 1fr 1fr; max-width: 1440px; margin: 0 auto; background: var(--paper); }
+  .engineer .page { width: auto; height: auto; min-height: calc(var(--pw) * 1.16); }
+  .ea-photo img { height: calc(var(--pw) * .9); }
+  .pg-r { box-shadow: inset 24px 0 30px -24px rgba(27, 12, 8, .35); gap: 28px; }
+
+  @media (max-width: 899px) {
+    .cover { order: -1; }
+    .cover-scene { padding: 24px 16px 48px; }
+    .engineer { --pw: 100vw; grid-template-columns: 1fr; }
+    .engineer .page { min-height: 0; padding: 32px 22px; box-shadow: none; }
+    .ea-side, .ea-photo { position: static; width: auto; }
+    .ea-side { margin: 20px 0; }
+    .engineer blockquote p { font-size: 27px; }
+    .edu { margin-top: 20px; }
+    .ea-photo img { width: 100%; height: auto; max-height: none; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .engineer .tab { font-size: 17px; }
+    .tab .num { font-size: 42px; }
+  }
+}
+
+/* Phone-shaped cover, in both versions */
+@media (max-width: 719px) {
+  html:not(.is-3d) .cover-scene { --ph: calc(var(--pw) * 1.86); }
+  :is(.is-3d.tall, html:not(.is-3d)) {
+    .cover { --photo: calc(var(--u) * 131); }
+    .masthead { top: calc(var(--u) * 9); }
+    .cv-photo img { top: calc(var(--u) * 17.5); left: calc(var(--u) * -13); }
+    .cv-shade { inset: 50% 0 0; }
+    .cv-top { font-size: 15px; }
+    .cv-top span:nth-child(2) { display: none; }
+    .cv-lines { left: calc(var(--u) * 5); right: calc(var(--u) * 5); top: auto; bottom: calc(var(--u) * 49); display: grid; grid-template-columns: auto auto auto; justify-content: space-between; }
+    .cv-lead { grid-column: 1 / -1; font-size: calc(var(--u) * 7); margin-bottom: calc(var(--u) * 5); }
+    .cv-line { font-size: 16px; margin: 0; }
+    .cv-seal { width: calc(var(--u) * 27); height: calc(var(--u) * 27); bottom: calc(var(--u) * 62); }
+    .cv-foot h1 { white-space: normal; font-size: calc(var(--u) * 16.4); line-height: .9; }
+    .cv-foot h1 span { display: block; }
+    .cv-role { margin-top: calc(var(--u) * 2.4); flex: 0 0 100%; }
+    .cv-motto { font-size: 16px; }
+  }
+}

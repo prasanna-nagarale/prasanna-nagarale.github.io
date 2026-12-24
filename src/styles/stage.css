@@ -1,0 +1,83 @@
+/* 3D mode only. Pages are placed by scripts/stage.ts with the same camera as the canvas. */
+.is-3d {
+  body { overflow-x: hidden; }
+  #stage { position: fixed; inset: 0; height: 100lvh; overflow: hidden; background: radial-gradient(75% 60% at 55% 48%, #3D271A, #24170F 70%, #1D120C); }
+  #canvas canvas { display: block; width: 100%; height: 100%; }
+  #canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+  &.gl #canvas { opacity: 1; }
+  #lamp { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: radial-gradient(72% 80% at 56% 44%, rgba(255, 205, 140, .07), rgba(20, 10, 5, 0) 45%, rgba(14, 8, 5, .66)); }
+
+  .cover-scene, .engineer { display: contents; }
+  .page { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform-style: preserve-3d; will-change: transform; overflow: visible; z-index: 3; }
+  .page.cover { z-index: 5; }
+  .page.off { opacity: 0; pointer-events: none; z-index: 0; }
+  &:not(.gl) .page.cover { box-shadow: 0 calc(var(--u) * 1.4) calc(var(--u) * 4) rgba(0, 0, 0, .5); }
+  &.gl .page, &.gl .engineer .tab { background: none; box-shadow: none; }
+  .layer { transform: translateZ(calc(var(--depth, 1) * var(--z, 0) * var(--u))); }
+  .pg-r, .sub, .stats { transform-style: preserve-3d; }
+  .cv-photo img { will-change: transform; transform: translate(calc(var(--px, 0) * var(--u)), calc(var(--py, 0) * var(--u))) scale(1.012); }
+  .tab { transform-origin: 50% 100%; transform: rotateX(calc(var(--up, 0) * -17deg)); }
+  &.gl [data-photo] { opacity: 0; }
+
+  .desk-copy { position: absolute; z-index: 9; left: max(24px, 5.2vw); top: calc(50% + var(--bar) / 2); width: 37vw; max-width: 640px; transform: translateY(-50%); }
+  [data-ink] { --p: 0; }
+  .ink-line { background: linear-gradient(90deg, var(--ink) calc(var(--p) * 130% - 30%), var(--ink-pale) calc(var(--p) * 130%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .inked .ink-line { background: none; -webkit-text-fill-color: currentColor; }
+
+  .reel { display: inline-block; height: 1.1em; overflow: hidden; vertical-align: top; }
+  .reel i { display: block; font-style: normal; height: 1.1em; will-change: transform; }
+  .reel b { display: block; font-weight: inherit; height: 1.1em; }
+
+  .flat, .flat * { transform: none !important; }
+
+  /* Small laptops: same spread, tighter setting */
+  &.short {
+    .cover { --photo: calc(var(--u) * 88); }
+    .cv-photo img { left: calc(var(--u) * 12); top: calc(var(--u) * 11.4); }
+    .cv-top { top: calc(var(--u) * 2.5); }
+    .masthead { top: calc(var(--u) * 5.3); }
+    .cv-lines { top: calc(var(--u) * 23); }
+    .cv-foot { bottom: calc(var(--u) * 2.6); }
+    .cv-seal { bottom: calc(var(--u) * 20.5); }
+    .engineer h2 { font-size: calc(var(--ph) * .148); }
+    .pg-a { padding-top: calc(var(--ph) * .045); }
+    .ea-side { top: calc(var(--ph) * .215); }
+    .engineer blockquote p { font-size: calc(var(--ph) * .0455); }
+    .edu, .avail { margin-top: calc(var(--ph) * .03); }
+    .ea-photo img { height: calc(var(--ph) * .74); }
+    .ea-photo { bottom: calc(var(--ph) * .055); }
+    .pg-r { padding: calc(var(--ph) * .042) calc(var(--u) * 5) calc(var(--ph) * .035); }
+    .bio p { line-height: 1.4; }
+    .certs { display: grid; grid-template-columns: auto 1fr; gap: 24px; }
+    .stats { margin-top: calc(var(--ph) * .03); }
+    .engineer .tab { padding: 6px 3px 7px; }
+    .tab .num { font-size: 31px; margin-bottom: 1px; }
+  }
+
+  &.single {
+    .pg-r { display: contents; }
+    .sub { position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); padding: 22px; transform-origin: 0 0; transform-style: preserve-3d; z-index: 3; --u: calc(var(--pw) / 100); }
+    &:not(.gl) .sub { background: var(--paper); }
+    .sub.off { opacity: 0; pointer-events: none; z-index: 0; }
+    .pg-b { padding: 14px 22px; display: flex; flex-direction: column; justify-content: center; }
+    .pg-c { margin: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .pg-a { padding: 20px 22px 0; }
+    .engineer blockquote p { font-size: 23px; }
+    .ea-side { position: static; width: auto; margin-top: 12px; }
+    .edu { position: absolute; left: 22px; right: 22px; bottom: calc(22px + var(--body) * 1.3); margin: 0; }
+    .edu h3 { font-size: calc(var(--body) * 1.2); margin-bottom: 2px; }
+    .avail { position: absolute; left: 22px; bottom: 14px; margin: 0; }
+    .ea-photo { right: 0; left: 0; bottom: calc(38px + var(--body) * 6.5); }
+    .ea-photo img { margin: 0 auto; height: min(calc(var(--ph) - 240px - var(--body) * 6.5), calc(var(--u) * 108)); max-height: none; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+    .engineer .tab { font-size: 17px; padding: 12px 6px; }
+    .tab .num { font-size: 40px; }
+
+    .desk-copy { left: 18px; right: 18px; top: auto; bottom: calc(100lvh - 100svh + 16px); width: auto; transform: none; text-align: center; }
+    .dc-quote { font-size: 24px; }
+    .dc-sub { display: none; }
+    .dc-cta { justify-content: center; margin-top: 14px; gap: 10px; flex-wrap: nowrap; }
+    .btn { padding: 13px 13px; font-size: 16px; white-space: nowrap; }
+    .certs li + li { margin-top: .35em; }
+  }
+}

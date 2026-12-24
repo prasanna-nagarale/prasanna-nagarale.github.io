@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import IndexBar from '../components/IndexBar.astro';
+import Cover from '../components/Cover.astro';
+import Engineer from '../components/Engineer.astro';
+---
+<Base>
+  <IndexBar />
+  <main id="magazine">
+    <div id="stage">
+      <div id="canvas" aria-hidden="true"></div>
+      <Cover />
+      <Engineer />
+      <div id="lamp" aria-hidden="true"></div>
+    </div>
+    <div id="track" aria-hidden="true"></div>
+  </main>
+</Base>

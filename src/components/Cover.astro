@@ -1,0 +1,35 @@
+---
+import { cover } from '../content/profile';
+---
+<section id="home" class="cover-scene" aria-label="Cover">
+  <div class="page cover" data-page="cover">
+    <div class="layer" >
+      <p class="cv-top"><span>{cover.issue}</span><span>{cover.strap}</span><span>{cover.year}</span></p>
+      <p class="masthead foil">{cover.masthead}</p>
+    </div>
+    <div class="layer cv-photo">
+      <img src="/portrait-1086.webp" srcset="/portrait-720.webp 720w, /portrait-1086.webp 1086w" sizes="(max-width: 899px) 96vw, 640px" width="1086" height="1380" alt="Prasanna Nagarale, AI/ML Engineer" fetchpriority="high" draggable="false" data-shadow />
+      <div class="cv-shade" data-grad></div>
+    </div>
+    <div class="layer" style="--z: 4.5">
+      <div class="cv-lines">
+        <p class="cv-lead">{cover.lead.map((l) => <span>{l} </span>)}</p>
+        {cover.lines.map((l) => <p class="cv-line">{l.map((t) => <span>{t} </span>)}</p>)}
+      </div>
+      <p class="cv-seal">{cover.seal.map((l) => <span>{l} </span>)}</p>
+      <div class="cv-foot">
+        <h1><span>Prasanna </span><span>Nagarale</span></h1>
+        <p class="cv-role">{cover.role}</p>
+        <p class="cv-motto">{cover.foot}</p>
+      </div>
+    </div>
+  </div>
+  <div class="desk-copy">
+    <p class="dc-quote">“{cover.quote[0]}<br /> {cover.quote[1]}”</p>
+    <p class="dc-sub">{cover.sub}</p>
+    <p class="dc-cta">
+      <a class="btn btn-fill" href="#projects" data-goto="projects">Explore the Work</a>
+      <a class="btn" href="/resume.pdf" target="_blank" rel="noopener">Download Resume</a>
+    </p>
+  </div>
+</section>

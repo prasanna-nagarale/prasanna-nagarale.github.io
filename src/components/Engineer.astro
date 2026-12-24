@@ -1,0 +1,33 @@
+---
+import { engineer as e } from '../content/profile';
+---
+<section id="about" class="spread engineer" aria-labelledby="h-engineer">
+  <div class="page pg-a" data-page="A">
+    <h2 id="h-engineer">The Engineer</h2>
+    <div class="ea-side">
+      <blockquote><p>“{e.quote}”</p></blockquote>
+      <div class="edu">
+        <h3>Education</h3>
+        <p><strong>{e.education.degree}</strong></p>
+        <p>{e.education.school}</p>
+        <p>{e.education.years}</p>
+      </div>
+      <p class="avail">{e.availability}</p>
+    </div>
+    <div class="ea-photo"><img src="/portrait-diecut.webp" width="913" height="1126" alt="Portrait of Prasanna Nagarale" data-photo draggable="false" loading="lazy" /></div>
+  </div>
+  <div class="page pg-r" data-page="R">
+    <div class="sub pg-b" data-page="B">
+      <div class="bio">{e.bio.map((p) => <p data-ink>{p}</p>)}</div>
+    </div>
+    <div class="sub pg-c" data-page="C">
+      <div class="certs">
+        <h3>Certifications</h3>
+        <ul>{e.certifications.map((c) => <li>{c}</li>)}</ul>
+      </div>
+      <ul class="stats">
+        {e.stats.map((s) => <li class="tab" data-tab><span class="num" data-num={s.value}>{s.value}</span> <span class="lab">{s.label}</span></li>)}
+      </ul>
+    </div>
+  </div>
+</section>
