@@ -49,10 +49,10 @@
       initAll();
       setTimeout(() => {
       loader.classList.add('done');
-      }, 350);
-    }, 600);
+      }, 150);
+    }, 200);
     }
-  }, 80);
+  }, 50);
 
 
   /* ═══════════════════════════════════
@@ -245,11 +245,20 @@
      ANIMATED COUNTERS
   ═══════════════════════════════════ */
   function initCounters() {
+    // The HTML holds the real numbers. Reset to 0 only as the bar scrolls into view.
     const counters = document.querySelectorAll('.sv[data-target]');
+    const bar = document.querySelector('.stats-bar');
+    const arm = new IntersectionObserver(entries => {
+      if (!entries[0].isIntersecting) return;
+      arm.disconnect();
+      counters.forEach(el => { if (!el.dataset.run) el.textContent = '0'; });
+    });
+    if (bar) arm.observe(bar);
     const obs = new IntersectionObserver(entries => {
       entries.forEach(e => {
         if (!e.isIntersecting) return;
         obs.unobserve(e.target);
+        e.target.dataset.run = '1';
         animateCounter(e.target);
       });
     }, { threshold: 0.5 });
